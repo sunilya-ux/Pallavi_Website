@@ -72,14 +72,12 @@ INSTRUCTIONS:
 
     if (uploadedImage) {
       prompt += `
-- User provided a reference photo for personalization
-- Analyze the photo for: gender, age range, style, appearance, overall vibe, ethnicity, and physical characteristics
-- Create a visually similar representation inspired by the uploaded image
-- The generated person should have similar characteristics (gender, approximate age, style, general appearance)
-- Maintain visual consistency of this inspired representation across different goal scenes
-- The person should appear confident, successful, and happy achieving their goals
-- Important: This is a stylistic interpretation, not exact facial replication
-- Use the reference to inform overall aesthetic and demographic representation`;
+- The attached photo shows the REAL person this vision board is for.
+- Show THIS SAME PERSON as the main person in 3 to 5 of the scenes, living her goals.
+- Keep her identity exactly: same face, facial features, skin tone, hair (colour, length, curls), body type and age. Do not make her slimmer, younger or change her ethnicity.
+- She can wear different outfits that suit each scene.
+- Do not add any other person as the main subject; other people may appear only in the background (e.g. an audience).
+- The rest of the collage can use symbolic imagery for the goals.`;
     } else {
       prompt += `
 - No user photo provided
@@ -100,42 +98,31 @@ STYLE REQUIREMENTS:
 
 Create a single, powerful vision board image that combines all these life areas into one cohesive, inspiring collage.`;
 
-    const messages: any[] = [
-      {
-        role: "user",
-        content: [
-          {
-            type: "text",
-            text: prompt,
-          },
-        ],
-      },
-    ];
+    const imageRequestBody: Record<string, unknown> = {
+      model: "gpt-image-2.5-sunburst",
+      prompt: prompt,
+      n: 1,
+      size: "1536x1024",
+      quality: "medium",
+      output_format: "jpeg",
+      output_compression: 85,
+    };
+
+    const endpoint = uploadedImage
+      ? "https://api.openai.com/v1/images/edits"
+      : "https://api.openai.com/v1/images/generations";
 
     if (uploadedImage) {
-      messages[0].content.push({
-        type: "image_url",
-        image_url: {
-          url: uploadedImage,
-        },
-      });
+      imageRequestBody.images = [{ image_url: uploadedImage }];
     }
 
-    const openaiResponse = await fetch("https://api.openai.com/v1/images/generations", {
+    const openaiResponse = await fetch(endpoint, {
       method: "POST",
       headers: {
         "Authorization": `Bearer ${openaiApiKey}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        model: "gpt-image-2.5-sunburst",
-        prompt: prompt,
-        n: 1,
-        size: "1536x1024",
-        quality: "medium",
-        output_format: "jpeg",
-        output_compression: 85,
-      }),
+      body: JSON.stringify(imageRequestBody),
     });
 
     if (!openaiResponse.ok) {

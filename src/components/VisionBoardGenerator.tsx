@@ -66,6 +66,40 @@ export default function VisionBoardGenerator() {
     }
   };
 
+  const compressImage = (dataUrl: string): Promise<string> =>
+    new Promise((resolve) => {
+      try {
+        const img = new window.Image();
+        img.onload = () => {
+          try {
+            const maxSide = 1600;
+            const longest = Math.max(img.width, img.height);
+            const scale = longest > maxSide ? maxSide / longest : 1;
+            const width = Math.round(img.width * scale);
+            const height = Math.round(img.height * scale);
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) {
+              resolve(dataUrl);
+              return;
+            }
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, width, height);
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', 0.85));
+          } catch {
+            resolve(dataUrl);
+          }
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      } catch {
+        resolve(dataUrl);
+      }
+    });
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -110,7 +144,7 @@ export default function VisionBoardGenerator() {
         },
         body: JSON.stringify({
           ...formData,
-          uploadedImage
+          uploadedImage: uploadedImage ? await compressImage(uploadedImage) : null
         })
       });
 
@@ -412,7 +446,7 @@ export default function VisionBoardGenerator() {
 
                       <div className="bg-amber-100 border border-amber-300 rounded-lg px-6 py-3">
                         <p className="text-sm text-amber-900 font-medium text-center">
-                          Usually takes 30–60 seconds
+                          Usually takes 30–90 seconds
                         </p>
                       </div>
 
