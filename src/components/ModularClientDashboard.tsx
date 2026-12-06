@@ -471,6 +471,8 @@ export default function ModularClientDashboard({ email, clientId }: ModularClien
             <MonetizablePassionAnalysis clientId={clientId} />
           ) : activeToolRoute === 'byb-passion-analysis' ? (
             <BybPassionAnalysis clientId={clientId} />
+          ) : activeToolRoute === 'byb-vision-board' ? (
+            <VisionBoardGenerator />
           ) : activeToolRoute === 'life-purpose-generator' ? (
             <LifePurposeGenerator clientId={clientId} />
           ) : activeToolRoute?.startsWith('courses/') ? (
