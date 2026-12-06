@@ -45,7 +45,16 @@ Deno.serve(async (req: Request) => {
     ].filter(section => section.value && section.value.trim());
 
     if (sections.length === 0) {
-      throw new Error("At least one goal section must be provided");
+      return new Response(
+        JSON.stringify({ error: "Please fill in at least one goal." }),
+        {
+          status: 400,
+          headers: {
+            ...corsHeaders,
+            "Content-Type": "application/json",
+          },
+        }
+      );
     }
 
     let prompt = `You are VisionBoard-GPT. Create a premium HD vision board collage based on the user's life goals.
@@ -87,7 +96,7 @@ STYLE REQUIREMENTS:
 - Motivational and inspiring
 - Clean, professional composition
 - Balanced color palette
-- High resolution (1792x1024)
+- High resolution (landscape)
 
 Create a single, powerful vision board image that combines all these life areas into one cohesive, inspiring collage.`;
 
@@ -119,27 +128,51 @@ Create a single, powerful vision board image that combines all these life areas 
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "dall-e-3",
+        model: "gpt-image-2.5-sunburst",
         prompt: prompt,
         n: 1,
-        size: "1792x1024",
-        quality: "hd",
-        style: "vivid",
+        size: "1536x1024",
+        quality: "medium",
+        output_format: "jpeg",
+        output_compression: 85,
       }),
     });
 
     if (!openaiResponse.ok) {
-      const errorData = await openaiResponse.json();
+      const errorData = await openaiResponse.json().catch(() => null);
       console.error("OpenAI API Error:", errorData);
-      throw new Error(errorData.error?.message || "Failed to generate vision board");
+      if (openaiResponse.status === 429) {
+        return new Response(
+          JSON.stringify({ error: "busy" }),
+          {
+            status: 429,
+            headers: {
+              ...corsHeaders,
+              "Content-Type": "application/json",
+            },
+          }
+        );
+      }
+      return new Response(
+        JSON.stringify({ error: "failed" }),
+        {
+          status: 500,
+          headers: {
+            ...corsHeaders,
+            "Content-Type": "application/json",
+          },
+        }
+      );
     }
 
     const openaiData = await openaiResponse.json();
-    const imageUrl = openaiData.data?.[0]?.url;
+    const b64 = openaiData.data?.[0]?.b64_json;
 
-    if (!imageUrl) {
-      throw new Error("No image URL in OpenAI response");
+    if (!b64) {
+      throw new Error("No image data in OpenAI response");
     }
+
+    const imageUrl = `data:image/jpeg;base64,${b64}`;
 
     return new Response(
       JSON.stringify({ imageUrl }),
@@ -153,7 +186,7 @@ Create a single, powerful vision board image that combines all these life areas 
   } catch (error: any) {
     console.error("Error generating vision board:", error);
     return new Response(
-      JSON.stringify({ error: error.message || "An error occurred" }),
+      JSON.stringify({ error: "failed" }),
       {
         status: 500,
         headers: {

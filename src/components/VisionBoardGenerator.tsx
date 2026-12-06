@@ -115,8 +115,20 @@ export default function VisionBoardGenerator() {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to generate vision board');
+        let serverError = '';
+        try {
+          const errorData = await response.json();
+          serverError = errorData.error || '';
+        } catch {
+          serverError = '';
+        }
+        if (serverError === 'busy') {
+          throw new Error('Lots of people are creating vision boards right now. Please wait a moment and try again.');
+        }
+        if (response.status === 400 && serverError) {
+          throw new Error(serverError);
+        }
+        throw new Error("We couldn't create your vision board right now. Please try again in a moment.");
       }
 
       const result = await response.json();
@@ -170,7 +182,7 @@ export default function VisionBoardGenerator() {
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'vision-board.png';
+      a.download = 'vision-board.jpg';
       document.body.appendChild(a);
       a.click();
       window.URL.revokeObjectURL(url);
@@ -400,7 +412,7 @@ export default function VisionBoardGenerator() {
 
                       <div className="bg-amber-100 border border-amber-300 rounded-lg px-6 py-3">
                         <p className="text-sm text-amber-900 font-medium text-center">
-                          Usually takes 20–40 seconds
+                          Usually takes 30–60 seconds
                         </p>
                       </div>
 
