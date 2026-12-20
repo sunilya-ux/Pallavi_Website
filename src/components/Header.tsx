@@ -40,9 +40,11 @@ export default function Header() {
         <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-gradient-to-br from-brand-gold to-brand-gold-dark rounded-lg flex items-center justify-center">
-                <span className="text-brand-black font-bold text-xl">PC</span>
-              </div>
+              <img
+                src="/images/logo-pc.png"
+                alt="Pallavi Chatterjee logo"
+                className="h-[34px] sm:h-10 w-auto object-contain"
+              />
               <div>
                 <h1 className="text-xl font-bold text-slate-900">Pallavi Chatterjee</h1>
                 <p className="text-xs text-brand-bronze">Life & Business Coach</p>
